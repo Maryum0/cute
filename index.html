@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive Love Animation</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Poppins:wght@400;600&display=swap');
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: linear-gradient(135deg, #fce3ec 0%, #ffe8f2 50%, #fbd1e6 100%);
+            font-family: 'Poppins', sans-serif;
+            user-select: none;
+            cursor: pointer;
+        }
+
+        /* Ambient floating particles */
+        .ambient-particle {
+            position: absolute;
+            background: rgba(255, 255, 255, 0.6);
+            border-radius: 50%;
+            pointer-events: none;
+            animation: floatUp linear infinite;
+        }
+
+        @keyframes floatUp {
+            0% { transform: translateY(100vh) scale(0); opacity: 0; }
+            50% { opacity: 1; }
+            100% { transform: translateY(-10vh) scale(1); opacity: 0; }
+        }
+
+        #prompt-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-family: 'Dancing Script', cursive;
+            font-size: 4rem;
+            color: #ff4d6d;
+            text-shadow: 0px 4px 15px rgba(255, 77, 109, 0.3);
+            text-align: center;
+            pointer-events: none;
+            transition: opacity 0.5s ease;
+            animation: pulse 2s infinite ease-in-out;
+            z-index: 5;
+        }
+
+        @keyframes pulse {
+            0% { transform: translate(-50%, -50%) scale(1); }
+            50% { transform: translate(-50%, -50%) scale(1.05); }
+            100% { transform: translate(-50%, -50%) scale(1); }
+        }
+
+        .heart-particle {
+            position: absolute;
+            pointer-events: none;
+            animation: flyOut 1s cubic-bezier(0.1, 0.8, 0.3, 1) forwards;
+            z-index: 10;
+        }
+
+        @keyframes flyOut {
+            0% {
+                transform: translate(-50%, -50%) scale(0) rotate(0deg);
+                opacity: 1;
+            }
+            80% {
+                opacity: 1;
+            }
+            100% {
+                transform: translate(var(--tx), var(--ty)) scale(var(--scale)) rotate(var(--rot));
+                opacity: 0;
+            }
+        }
+
+        #big-heart-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            pointer-events: none;
+            z-index: 100;
+            background: radial-gradient(circle, rgba(255,255,255,0.8) 0%, rgba(255,255,255,0) 70%);
+            opacity: 0;
+            transition: opacity 0.5s ease;
+        }
+
+        .big-heart {
+            width: 150px;
+            height: 150px;
+            filter: drop-shadow(0 0 30px rgba(255, 0, 84, 0.6));
+            animation: heartbeat 1.2s infinite ease-in-out;
+        }
+
+        @keyframes heartbeat {
+            0% { transform: scale(1); }
+            15% { transform: scale(1.25); }
+            30% { transform: scale(1); }
+            45% { transform: scale(1.25); }
+            70% { transform: scale(1); }
+        }
+
+        .lovely-message {
+            font-family: 'Dancing Script', cursive;
+            font-size: 3.5rem;
+            color: #c9184a;
+            margin-top: 20px;
+            text-shadow: 2px 2px 10px rgba(201, 24, 74, 0.2);
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 0.5s ease;
+        }
+        
+        .show-message {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    </style>
+</head>
+<body>
+
+    <div id="prompt-text">Click anywhere! ✨</div>
+    
+    <div id="big-heart-overlay">
+        <svg class="big-heart" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" fill="#ff0054"/>
+        </svg>
+        <div class="lovely-message" id="lovely-msg">You are loved! 💖</div>
+    </div>
+
+    <script>
+        // Create ambient background particles
+        function createAmbientParticles() {
+            for(let i=0; i<20; i++) {
+                let p = document.createElement('div');
+                p.className = 'ambient-particle';
+                p.style.width = Math.random() * 10 + 5 + 'px';
+                p.style.height = p.style.width;
+                p.style.left = Math.random() * 100 + 'vw';
+                p.style.animationDuration = Math.random() * 5 + 5 + 's';
+                p.style.animationDelay = Math.random() * 5 + 's';
+                document.body.appendChild(p);
+            }
+        }
+        createAmbientParticles();
+
+        const heartColors = ['#ff4d6d', '#ff758f', '#ff8fa3', '#ffb3c6', '#c9184a', '#ff0054'];
+        const messages = [
+            "You are loved! 💖",
+            "You're amazing! ✨",
+            "Beautiful soul! 🌸",
+            "Keep shining! 🌟",
+            "Sending hugs! 🤗",
+            "You matter! 💗"
+        ];
+        
+        let clickCount = 0;
+        let isOverlayActive = false;
+        const promptText = document.getElementById('prompt-text');
+        const overlay = document.getElementById('big-heart-overlay');
+        const lovelyMsg = document.getElementById('lovely-msg');
+
+        document.addEventListener('click', (e) => {
+            clickCount++;
+            
+            // Hide prompt on first click
+            if (clickCount === 1) {
+                promptText.style.opacity = '0';
+            }
+
+            spawnHearts(e.clientX, e.clientY);
+
+            // Show big lovely animation every 7 clicks, or if the user clicks really fast
+            if (clickCount % 7 === 0 && !isOverlayActive) {
+                triggerLovelyAnimation();
+            }
+        });
+
+        function spawnHearts(x, y) {
+            const numHearts = Math.floor(Math.random() * 12) + 8; // 8 to 20 hearts
+
+            for (let i = 0; i < numHearts; i++) {
+                const heart = document.createElement('div');
+                heart.classList.add('heart-particle');
+                
+                const color = heartColors[Math.floor(Math.random() * heartColors.length)];
+                const size = Math.random() * 0.8 + 0.4; // Scale 0.4 to 1.2
+                
+                // Physics/Math for trajectory
+                const angle = Math.random() * Math.PI * 2;
+                const distance = Math.random() * 200 + 80; // 80px to 280px
+                const tx = `calc(-50% + ${Math.cos(angle) * distance}px)`;
+                const ty = `calc(-50% + ${Math.sin(angle) * distance}px)`;
+                const rot = Math.random() * 360 + 'deg';
+                const duration = Math.random() * 0.5 + 0.7; // 0.7s to 1.2s
+
+                heart.style.left = x + 'px';
+                heart.style.top = y + 'px';
+                heart.style.setProperty('--tx', tx);
+                heart.style.setProperty('--ty', ty);
+                heart.style.setProperty('--scale', size);
+                heart.style.setProperty('--rot', rot);
+                heart.style.animationDuration = duration + 's';
+                
+                // SVG markup for heart
+                heart.innerHTML = `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" fill="${color}"/>
+                </svg>`;
+
+                document.body.appendChild(heart);
+
+                // Clean up DOM
+                setTimeout(() => {
+                    heart.remove();
+                }, duration * 1000);
+            }
+        }
+
+        function triggerLovelyAnimation() {
+            isOverlayActive = true;
+            
+            // Random message
+            lovelyMsg.textContent = messages[Math.floor(Math.random() * messages.length)];
+            
+            // Show overlay
+            overlay.style.opacity = '1';
+            setTimeout(() => {
+                lovelyMsg.classList.add('show-message');
+            }, 100);
+
+            // Hide overlay after 2.5 seconds
+            setTimeout(() => {
+                lovelyMsg.classList.remove('show-message');
+                overlay.style.opacity = '0';
+                setTimeout(() => {
+                    isOverlayActive = false;
+                }, 500);
+            }, 2500);
+        }
+    </script>
+</body>
+</html>
